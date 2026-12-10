@@ -1,114 +1,66 @@
-// TODO: Fetch all books and use filter() to keep only the Fantasy books
-const API_URL = "//matthew-dean-brown.github.io/lifechoices_api/";
 
-async function getFantasyBooks() {
-  try {
-        const response = await fetch(`${API_URL}/books`);
+const API_BASE_URL = "https://matthew-dean-brown.github.io/lifechoices_api/";
+
+async function manipulateLibraryData() {
+    try {
+// Fetch the complete Library API data
+        const response = await fetch(API_BASE_URL);
 
         if (!response.ok) {
-            throw new Error("Failed to fetch books");
+            throw new Error("Failed to fetch Library data");
         }
 
-        const books = await response.json();
+        const data = await response.json();
 
+// Extract the collections
+        const books = data.books;
+        const authors = data.authors;
+        const members = data.members;
+        const loans = data.loans;
+
+        console.log("========== ALL BOOKS ==========");
+        console.log(books);
+
+
+// 1. FILTER: Get Fantasy books
         const fantasyBooks = books.filter(book =>
             book.genre === "Fantasy"
         );
 
-        console.log("Fantasy Books:", fantasyBooks);
+        console.log("========== FANTASY BOOKS ==========");
+        console.log(fantasyBooks);
 
-    } catch (error) {
-        console.log("Error fetching Fantasy books:", error.message);
-    }
-}
-getFantasyBooks();
 
-// TODO: Use sort() to order the books by rating, highest first
-async function sortBooksByRating() {
-    try {
-        const response = await fetch(`${API_URL}/books`);
-
-        if (!response.ok) {
-            throw new Error("Failed to fetch books");
-        }
-
-        const books = await response.json();
-
-        const sortedBooks = books.sort((a, b) =>
+// 2. SORT: Highest rating first
+        const sortedBooks = [...books].sort((a, b) =>
             b.rating - a.rating
         );
 
-        console.log("Books sorted by rating:", sortedBooks);
+        console.log("========== BOOKS SORTED BY RATING ==========");
+        console.log(sortedBooks);
 
-    } catch (error) {
-        console.log("Error sorting books:", error);
-    }
-}
-sortBooksByRating();
 
-// TODO: Use find() to get the first book published before 1950
-async function findBook() {
-    try {
-        const response = await fetch(`${API_URL}/books`);
-
-        if (!response.ok) {
-            throw new Error("Failed to fetch books");
-        }
-
-        const books = await response.json();
-
+// 3. FIND: First book published before 1950
         const oldBook = books.find(book =>
             book.year < 1950
         );
 
-        console.log("First book published before 1950:", oldBook);
+        console.log("========== BOOK BEFORE 1950 ==========");
+        console.log(oldBook);
 
-    } catch (error) {
-        console.log("Error finding book:", error);
-    }
-}
-findBook();
 
-// TODO: Use reduce() to work out the average number of pages, rounded to one decimal place
-async function calculateAveragePages() {
-    try {
-        const response = await fetch(`${API_URL}/books`);
-
-        if (!response.ok) {
-            throw new Error("Failed to fetch books");
-        }
-
-        const books = await response.json();
-
+// 4. REDUCE: Calculate average pages
         const totalPages = books.reduce((total, book) =>
             total + book.pages, 0
         );
 
         const averagePages = (totalPages / books.length).toFixed(1);
 
-        console.log("Average number of pages:", averagePages);
+        console.log("========== AVERAGE PAGES ==========");
+        console.log(averagePages);
 
-    } catch (error) {
-        console.log("Error calculating average pages:", error);
-    }
-}
-calculateAveragePages();
 
-// TODO: Fetch the authors and add an authorName property to each book using its authorId
-async function addAuthorNames() {
-    try {
-        const [booksResponse, authorsResponse] = await Promise.all([
-            fetch(`${API_URL}/books`),
-            fetch(`${API_URL}/authors`)
-        ]);
-
-        if (!booksResponse.ok || !authorsResponse.ok) {
-            throw new Error("Failed to fetch books or authors");
-        }
-
-        const books = await booksResponse.json();
-        const authors = await authorsResponse.json();
-
+// 5. MAP: Add authorName to every book
         const booksWithAuthors = books.map(book => {
             const author = authors.find(author =>
                 author.id === book.authorId
@@ -116,65 +68,47 @@ async function addAuthorNames() {
 
             return {
                 ...book,
-                authorName: author ? author.name : "Unknown Author"
+                authorName: author ? author.name : "Unknown"
             };
         });
 
-        console.log("Books with author names:", booksWithAuthors);
+        console.log("========== BOOKS WITH AUTHORS ==========");
+        console.log(booksWithAuthors);
 
-    } catch (error) {
-        console.log("Error adding author names:", error);
-    }
-}
-addAuthorNames();
 
-// TODO: Fetch a single author by id (/authors/6) and use filter() on the books to list the titles they wrote
-async function getBooksByAuthor() {
-    try {
-        const [authorResponse, booksResponse] = await Promise.all([
-            fetch(`${API_URL}/authors/6`),
-            fetch(`${API_URL}/books`)
-        ]);
-
-        if (!authorResponse.ok || !booksResponse.ok) {
-            throw new Error("Failed to fetch author or books");
-        }
-
-        const author = await authorResponse.json();
-        const books = await booksResponse.json();
-
-        const authorsBooks = books.filter(book =>
-            book.authorId === author.id
+// 6. FIND AUTHOR 6 and FILTER their books
+        const author = authors.find(author =>
+            author.id === 6
         );
 
-        console.log(`Books written by ${author.name}:`);
+        const authorsBooks = books.filter(book =>
+            book.authorId === 6
+        );
 
-        authorsBooks.forEach(book => {
-            console.log(book.title);
-        });
+        const authorTitles = authorsBooks.map(book =>
+            book.title
+        );
+
+        console.log(`========== BOOKS BY ${author.name} ==========`);
+        console.log(authorTitles);
+
+
+// 7. FILTER LOANS FOR MEMBER 1
+        const memberLoans = loans.filter(loan =>
+            loan.memberId === 1
+        );
+
+        console.log("========== MEMBER 1 LOANS ==========");
+        console.log(memberLoans);
+
+        console.log(
+            `Member 1 has borrowed ${memberLoans.length} books.`
+        );
 
     } catch (error) {
-        console.log("Error fetching author's books:", error);
-    }
-}
-getBooksByAuthor();
-
-// TODO: Fetch the loans for one member using a query string (/loans?memberId=1) and log how many books they have borrowe
-async function getMemberLoans() {
-    try {
-        const response = await fetch(`${API_URL}/loans?memberId=1`);
-
-        if (!response.ok) {
-            throw new Error("Failed to fetch member loans");
-        }
-
-        const loans = await response.json();
-
-        console.log(`Member 1 has borrowed ${loans.length} books.`);
-
-    } catch (error) {
-        console.log("Error fetching loans:", error.message);
+        console.error("Library API Error:", error.message);
     }
 }
 
-getMemberLoans();
+// Run the program
+manipulateLibraryData();
